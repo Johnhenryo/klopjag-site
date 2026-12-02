@@ -86,6 +86,26 @@ function setStoryStatus(id, status) {
   return writeQueue;
 }
 
+// Edit a story in place (band typo-fixes). The very first time the text is changed we keep the
+// original submission in `originalText`, so a correction can always be compared with or restored
+// from what the fan actually wrote. `fn` receives the stored story and returns the fields to set.
+function updateStory(id, fn) {
+  let result = null;
+  writeQueue = writeQueue.then(() => {
+    const all = readAll();
+    const story = all.find((s) => s.id === id);
+    if (!story) return;
+    const fields = fn(story);
+    if (typeof fields.text === 'string' && fields.text !== story.text && !story.originalText) {
+      story.originalText = story.text;
+    }
+    Object.assign(story, fields, { editedAt: new Date().toISOString() });
+    fs.writeFileSync(DATA_FILE, JSON.stringify(all, null, 2), 'utf8');
+    result = story;
+  });
+  return writeQueue.then(() => result);
+}
+
 // ---------- ticket-notify signups ("laat weet my as kaartjies beskikbaar is") ----------
 // Separate small JSON file from the story archive - different shape, different audience (ticketing/marketing later).
 function ensureNotifyFile() {
@@ -146,6 +166,15 @@ const STATUSES = ['pending', 'approved'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function clean(str, max) {
   return String(str || '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+// Like clean(), but keeps paragraph breaks (used when the band edits a story).
+function cleanMultiline(str, max) {
+  return String(str || '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim()).join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, max);
 }
 function validateStory(body) {
   const text = clean(body.text, 2000);
@@ -300,6 +329,26 @@ app.post('/api/admin/stories/:id/status', requireAdmin, async (req, res) => {
   if (!STATUSES.includes(status)) return res.status(400).json({ error: 'Onbekende status.' });
   await setStoryStatus(req.params.id, status);
   res.json({ ok: true });
+});
+
+// Band edit: fix typos / tidy a story before (or after) it goes live. Posted rather than PATCHed
+// so it works through the existing CORS allow-list without any extra config.
+app.post('/api/admin/stories/:id/edit', requireAdmin, async (req, res) => {
+  const b = req.body || {};
+  const text = cleanMultiline(b.text, 2000);
+  if (!text) return res.status(400).json({ error: 'Die storie-teks kan nie leeg wees nie.' });
+  const story = await updateStory(req.params.id, (cur) => ({
+    name: clean(b.name, 80) || 'Anoniem',
+    contact: clean(b.contact, 200),
+    song: clean(b.song, 120) || 'Algemeen / General',
+    category: CATEGORIES.includes(b.category) ? b.category : cur.category,
+    venue: clean(b.venue, 120),
+    when: clean(b.when, 120),
+    link: clean(b.link, 300),
+    text,
+  }));
+  if (!story) return res.status(404).json({ error: 'Inskrywing nie gevind nie.' });
+  res.json({ ok: true, story });
 });
 
 app.get('/api/admin/export.csv', requireAdmin, (req, res) => {
