@@ -176,6 +176,25 @@ function cleanMultiline(str, max) {
     .trim()
     .slice(0, max);
 }
+
+// A story can belong to several songs and several places. They are stored in the existing
+// "song" / "venue" text fields, joined with " | " (a pipe never appears in a title or place name,
+// unlike commas - "KKNK, Oudtshoorn"). Old single-value stories keep working unchanged.
+const LIST_SEP = ' | ';
+function cleanList(val, max, limit) {
+  const raw = Array.isArray(val) ? val : String(val || '').split(/\||\n/);
+  const seen = new Set();
+  const out = [];
+  for (const item of raw) {
+    const v = clean(item, max);
+    const k = v.toLowerCase();
+    if (!v || seen.has(k)) continue;
+    seen.add(k);
+    out.push(v);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
 function validateStory(body) {
   const text = clean(body.text, 2000);
   if (!text) return 'Skryf gerus eers \'n storie voordat jy dit stuur.';
@@ -333,6 +352,30 @@ app.post('/api/admin/stories/:id/status', requireAdmin, async (req, res) => {
 
 // Band edit: fix typos / tidy a story before (or after) it goes live. Posted rather than PATCHed
 // so it works through the existing CORS allow-list without any extra config.
+// Band adds a story on someone's behalf (e.g. one shared on Facebook). Skips the public
+// rate limit and can be approved straight away. Songs and places can be several each.
+app.post('/api/admin/stories', requireAdmin, async (req, res) => {
+  const b = req.body || {};
+  const text = cleanMultiline(b.text, 2000);
+  if (!text) return res.status(400).json({ error: 'Die storie-teks kan nie leeg wees nie.' });
+  const story = {
+    id: crypto.randomUUID(),
+    name: clean(b.name, 80) || 'Anoniem',
+    contact: clean(b.contact, 200) || 'Bygevoeg deur die band',
+    song: cleanList(b.songs !== undefined ? b.songs : b.song, 120, 12).join(LIST_SEP) || 'Algemeen / General',
+    category: CATEGORIES.includes(b.category) ? b.category : CATEGORIES[0],
+    venue: cleanList(b.venues !== undefined ? b.venues : b.venue, 120, 8).join(LIST_SEP),
+    when: clean(b.when, 120),
+    text,
+    link: clean(b.link, 300),
+    status: b.approve ? 'approved' : 'pending',
+    addedByBand: true,
+    createdAt: new Date().toISOString(),
+  };
+  await appendStory(story);
+  res.status(201).json({ ok: true, story });
+});
+
 app.post('/api/admin/stories/:id/edit', requireAdmin, async (req, res) => {
   const b = req.body || {};
   const text = cleanMultiline(b.text, 2000);
@@ -340,9 +383,9 @@ app.post('/api/admin/stories/:id/edit', requireAdmin, async (req, res) => {
   const story = await updateStory(req.params.id, (cur) => ({
     name: clean(b.name, 80) || 'Anoniem',
     contact: clean(b.contact, 200),
-    song: clean(b.song, 120) || 'Algemeen / General',
+    song: cleanList(b.songs !== undefined ? b.songs : b.song, 120, 12).join(LIST_SEP) || 'Algemeen / General',
     category: CATEGORIES.includes(b.category) ? b.category : cur.category,
-    venue: clean(b.venue, 120),
+    venue: cleanList(b.venues !== undefined ? b.venues : b.venue, 120, 8).join(LIST_SEP),
     when: clean(b.when, 120),
     link: clean(b.link, 300),
     text,
