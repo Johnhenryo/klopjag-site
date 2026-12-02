@@ -7,258 +7,561 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="images/logo.png">
 <style>
-  body{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:#15130f; color:#f2ead9; max-width:960px; margin:0 auto; padding:32px 20px 80px; }
-  h1{ font-size:1.4rem; display:flex; align-items:center; gap:10px; }
+  :root{
+    --bg:#15130f; --card:#201c16; --card2:#2a251d; --line:rgba(242,234,217,.14); --line2:rgba(242,234,217,.26);
+    --ink:#f2ead9; --muted:#a89a82; --y:#f7cd28; --yink:#141413; --green:#8fce97; --red:#ff7a5c;
+  }
+  *{ box-sizing:border-box; }
+  body{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--ink); max-width:980px; margin:0 auto; padding:28px 18px 120px; font-size:15px; line-height:1.5; }
+  h1{ font-size:1.35rem; display:flex; align-items:center; gap:10px; margin:0 0 6px; }
   h1 img{ height:26px; }
-  .card{ background:#201c16; border:1px solid rgba(242,234,217,.14); border-radius:12px; padding:20px; margin-bottom:20px; }
-  input[type="password"]{ font-size:1rem; padding:10px 12px; border-radius:8px; border:1px solid rgba(242,234,217,.25); background:#2a251d; color:#f2ead9; width:260px; max-width:100%; }
-  button{ font-size:.9rem; padding:10px 16px; border-radius:8px; border:none; background:#e2632a; color:#20120a; font-weight:600; cursor:pointer; }
-  button:hover{ background:#ff7a3d; }
-  button.ghost{ background:transparent; color:#a89a82; border:1px solid rgba(242,234,217,.25); }
+  .muted{ color:var(--muted); font-size:.85rem; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:18px; }
+  input,select,textarea,button{ font:inherit; }
+  input[type=text],input[type=password],input[type=search],select,textarea{
+    background:var(--card2); color:var(--ink); border:1px solid var(--line2); border-radius:8px; padding:9px 11px; width:100%;
+  }
+  textarea{ resize:vertical; line-height:1.55; min-height:140px; }
+  input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{ outline:2px solid var(--y); outline-offset:1px; }
+  button{ border:0; border-radius:8px; padding:9px 15px; font-weight:600; cursor:pointer; background:var(--y); color:var(--yink); }
+  button:hover{ filter:brightness(1.08); }
+  button:disabled{ opacity:.55; cursor:wait; }
+  button.ghost{ background:transparent; color:var(--ink); border:1px solid var(--line2); }
+  button.ghost:hover{ background:rgba(242,234,217,.07); filter:none; }
+  button.danger{ background:transparent; color:var(--red); border:1px solid var(--red); }
+  button.danger.armed{ background:var(--red); color:#1d0b06; }
+  button.small{ padding:6px 12px; font-size:.82rem; }
   .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  #key{ max-width:280px; }
+
+  /* toolbar */
+  .toolbar{ position:sticky; top:0; z-index:5; background:var(--bg); padding:10px 0 14px; margin:0 0 6px; display:grid; gap:10px; }
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; }
+  .tab{ background:var(--card); color:var(--ink); border:1px solid var(--line2); font-weight:600; padding:8px 14px; }
+  .tab .n{ color:var(--muted); font-weight:500; margin-left:6px; }
+  .tab[aria-pressed=true]{ background:var(--y); color:var(--yink); border-color:var(--y); }
+  .tab[aria-pressed=true] .n{ color:rgba(20,20,19,.7); }
+  .filters{ display:grid; grid-template-columns:1fr 200px 160px auto; gap:10px; align-items:center; }
+  @media(max-width:720px){ .filters{ grid-template-columns:1fr 1fr; } .filters #search{ grid-column:1/-1; } }
+
+  /* story cards */
+  #list{ display:grid; gap:12px; }
+  .story{ background:var(--card); border:1px solid var(--line); border-left:4px solid var(--line2); border-radius:12px; padding:16px 18px 14px; }
+  .story.pending{ border-left-color:var(--y); }
+  .story.approved{ border-left-color:#5a9661; }
+  .story.editing{ border-color:var(--y); box-shadow:0 0 0 1px var(--y); }
+  .head{ display:flex; justify-content:space-between; gap:12px; align-items:baseline; flex-wrap:wrap; }
+  .who{ font-weight:700; font-size:1.05rem; }
+  .when-sent{ color:var(--muted); font-size:.82rem; }
+  .badge{ display:inline-block; vertical-align:2px; margin-left:8px; padding:2px 9px; border-radius:20px; font-size:.68rem; text-transform:uppercase; letter-spacing:.05em; font-weight:800; }
+  .badge.pending{ background:rgba(247,205,40,.18); color:var(--y); }
+  .badge.approved{ background:rgba(90,150,97,.2); color:var(--green); }
+  .badge.edited{ background:rgba(242,234,217,.1); color:var(--muted); }
+  .meta{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:6px 0 10px; font-size:.85rem; color:var(--muted); }
+  .chip{ border:1px solid var(--line2); border-radius:20px; padding:1px 10px; color:var(--ink); font-size:.78rem; }
+  .text{ white-space:pre-line; max-width:70ch; font-size:1rem; line-height:1.6; margin:0; overflow-wrap:anywhere; }
+  .text.clamp{ display:-webkit-box; -webkit-line-clamp:6; -webkit-box-orient:vertical; overflow:hidden; }
+  .more{ background:none; color:var(--y); padding:4px 0; font-weight:600; font-size:.85rem; }
+  .foot{ display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+  .contact{ font-size:.85rem; color:var(--muted); overflow-wrap:anywhere; }
+  .contact a{ color:var(--ink); }
+  .actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .empty{ text-align:center; color:var(--muted); padding:36px 10px; }
+
+  /* edit form */
+  .form{ display:grid; grid-template-columns:1fr 1fr; gap:10px 12px; margin-top:12px; }
+  .form label{ display:grid; gap:4px; font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+  .form .full{ grid-column:1/-1; }
+  @media(max-width:620px){ .form{ grid-template-columns:1fr; } }
+  .counter{ text-align:right; font-size:.75rem; color:var(--muted); text-transform:none; letter-spacing:0; }
+  .orig{ margin-top:4px; font-size:.85rem; }
+  .orig summary{ cursor:pointer; color:var(--muted); }
+  .orig p{ white-space:pre-line; background:var(--card2); border-radius:8px; padding:10px 12px; margin:8px 0 0; max-width:70ch; }
+  .hint{ font-size:.78rem; color:var(--muted); }
+
+  /* notify table */
   table{ width:100%; border-collapse:collapse; font-size:.88rem; }
-  th, td{ text-align:left; padding:10px 8px; border-bottom:1px solid rgba(242,234,217,.1); vertical-align:top; }
-  th{ color:#a89a82; text-transform:uppercase; font-size:.7rem; letter-spacing:.05em; }
-  tr.pending td{ border-left:3px solid #e2632a; }
-  .muted{ color:#a89a82; font-size:.85rem; }
-  #status{ font-size:.85rem; min-height:20px; }
-  select{ background:#2a251d; color:#f2ead9; border:1px solid rgba(242,234,217,.25); border-radius:8px; padding:8px; }
-  .actions-cell{ display:flex; gap:6px; flex-wrap:wrap; }
-  .del{ background:transparent; color:#e2632a; border:1px solid #e2632a; padding:4px 10px; font-size:.75rem; }
-  .ok-btn{ background:#4a7c4e; color:#f2ead9; padding:4px 10px; font-size:.75rem; }
-  .ok-btn:hover{ background:#5c9861; }
-  .undo-btn{ background:transparent; color:#a89a82; border:1px solid rgba(242,234,217,.25); padding:4px 10px; font-size:.75rem; }
-  .badge{ display:inline-block; padding:2px 8px; border-radius:20px; font-size:.7rem; text-transform:uppercase; letter-spacing:.04em; font-weight:700; }
-  .badge.pending{ background:rgba(226,99,42,.18); color:#ff9a63; }
-  .badge.approved{ background:rgba(90,150,97,.18); color:#8fce97; }
-  .story-link{ color:#ff9a63; }
+  th,td{ text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  th{ color:var(--muted); text-transform:uppercase; font-size:.7rem; letter-spacing:.05em; }
+
+
+  /* add-story card + pickers */
+  details.add{ padding:0; }
+  details.add > summary{ cursor:pointer; list-style:none; padding:14px 18px; font-weight:700; display:flex; align-items:center; gap:10px; }
+  details.add > summary::-webkit-details-marker{ display:none; }
+  details.add > summary .plus{ background:var(--y); color:var(--yink); border-radius:6px; width:22px; height:22px; display:inline-grid; place-items:center; font-weight:800; }
+  details.add[open] > summary{ border-bottom:1px solid var(--line); }
+  details.add .inner{ padding:4px 18px 18px; }
+  .pill-row{ display:flex; flex-wrap:wrap; gap:6px; min-height:28px; margin:2px 0 6px; }
+  .pill{ display:inline-flex; align-items:center; gap:6px; background:rgba(247,205,40,.16); color:var(--y); border-radius:20px; padding:2px 6px 2px 11px; font-size:.82rem; text-transform:none; letter-spacing:0; font-weight:600; }
+  .pill button{ background:none; color:var(--y); padding:0 5px; font-size:1rem; line-height:1; }
+  .picker{ background:var(--card2); border:1px solid var(--line2); border-radius:8px; max-height:230px; overflow:auto; text-transform:none; letter-spacing:0; color:var(--ink); }
+  .picker .alb{ position:sticky; top:0; background:var(--card2); font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); padding:7px 11px 4px; border-bottom:1px solid var(--line); }
+  .picker .songs{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); }
+  .picker label.opt{ display:flex; align-items:center; gap:8px; padding:5px 11px; font-size:.88rem; text-transform:none; letter-spacing:0; color:var(--ink); cursor:pointer; }
+  .picker label.opt:hover{ background:rgba(242,234,217,.06); }
+  .picker input[type=checkbox]{ width:auto; accent-color:#f7cd28; }
+  .picker .none{ padding:12px; color:var(--muted); font-size:.85rem; }
+  .who-note{ font-size:.8rem; text-transform:none; letter-spacing:0; }
+  .who-note.band{ color:var(--green); } .who-note.fan{ color:var(--muted); }
+  .form label.checkrow{ display:flex; align-items:center; gap:9px; font-size:.9rem; text-transform:none !important; letter-spacing:0 !important; color:var(--ink) !important; }
+  .checkrow input{ width:auto; accent-color:#f7cd28; }
+
+  #status{ font-size:.85rem; min-height:20px; margin-top:8px; }
+  #toast{ position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--ink); color:#1b1710; padding:10px 18px; border-radius:10px; font-weight:600; box-shadow:0 8px 30px rgba(0,0,0,.5); opacity:0; pointer-events:none; transition:opacity .2s; z-index:20; max-width:90vw; }
+  #toast.show{ opacity:1; }
+  #toast.err{ background:var(--red); color:#1d0b06; }
 </style>
 </head>
 <body>
   <h1><img src="images/logo.png" alt=""> Storie-argief (net vir die band)</h1>
-  <p class="muted">Alle stories (en aansoeke om saam te sing) wat fans via klopjag.co.za instuur, kom hier in as "wag vir goedkeuring". Klik "OK" om 'n inskrywing op die publieke site se argief-preview te wys &mdash; niks gaan outomaties publiek nie. Hierdie bladsy is self nie op die publieke site gelink nie &mdash; hou die sleutel net binne die band.</p>
+  <p class="muted">Stories (en aansoeke om saam te sing) wat fans via klopjag.co.za instuur, kom hier in as &ldquo;wag&rdquo;. Lees dit, regstel gerus tikfoute met <b>Wysig</b>, en klik <b>Goedkeur</b> om dit op die publieke site te wys &mdash; niks gaan outomaties publiek nie. Hierdie bladsy is nie op die publieke site gelink nie; hou die sleutel net binne die band.</p>
 
   <div class="card" id="login-card">
-    <div class="row">
-      <input type="password" id="key" placeholder="Admin-sleutel">
-      <button id="login-btn">Maak oop</button>
-    </div>
-    <div id="status"></div>
+    <form class="row" id="login-form">
+      <input type="password" id="key" placeholder="Admin-sleutel" autocomplete="current-password" aria-label="Admin-sleutel">
+      <button type="submit" id="login-btn">Maak oop</button>
+    </form>
+    <div id="status" role="status"></div>
   </div>
 
-  <div class="card" id="data-card" style="display:none;">
-    <div class="row" style="justify-content:space-between; margin-bottom:14px;">
-      <div class="row">
-        <label class="muted">Status:</label>
-        <select id="filter-status">
-          <option value="">Alle</option>
-          <option value="pending">Wag vir goedkeuring</option>
-          <option value="approved">Goedgekeur</option>
-        </select>
-        <label class="muted">Tipe:</label>
-        <select id="filter-cat">
-          <option value="">Alle tipes</option>
-        </select>
+  <div id="data" style="display:none;">
+    <details class="card add" id="add-card">
+      <summary><span class="plus">+</span> Voeg storie by <span class="muted" style="font-weight:400;">(bv. een wat op Facebook gedeel is)</span></summary>
+      <div class="inner">
+        <div class="form" id="add-form"></div>
       </div>
-      <div class="row">
-        <span class="muted" id="count"></span>
+    </details>
+    <div class="toolbar">
+      <div class="tabs" id="tabs" role="group" aria-label="Status"></div>
+      <div class="filters">
+        <input type="search" id="search" placeholder="Soek op naam, storie, plek, liedjie…" aria-label="Soek">
+        <select id="filter-cat" aria-label="Tipe"><option value="">Alle tipes</option></select>
+        <select id="sort" aria-label="Volgorde">
+          <option value="new">Nuutste eerste</option>
+          <option value="old">Oudste eerste</option>
+        </select>
         <button class="ghost" id="export-btn">Laai CSV af</button>
       </div>
+      <div class="muted" id="count"></div>
     </div>
-    <table>
-      <thead><tr><th>Datum</th><th>Status</th><th>Naam</th><th>Kontak</th><th>Liedjie</th><th>Tipe</th><th>Plek</th><th>Wanneer</th><th>Storie</th><th>Skakel</th><th></th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
+    <div id="list"></div>
   </div>
 
-  <div class="card" id="notify-card" style="display:none;">
-    <div class="row" style="justify-content:space-between; margin-bottom:14px;">
+  <div class="card" id="notify-card" style="display:none; margin-top:28px;">
+    <div class="row" style="justify-content:space-between; margin-bottom:12px;">
       <div>
         <strong>Kaartjie-belangstelling</strong>
         <div class="muted" id="notify-count">Laai...</div>
       </div>
       <button class="ghost" id="notify-export-btn">Laai CSV af</button>
     </div>
-    <table>
-      <thead><tr><th>Wanneer</th><th>Naam</th><th>E-pos</th><th></th></tr></thead>
-      <tbody id="notify-rows"></tbody>
-    </table>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Wanneer</th><th>Naam</th><th>E-pos</th><th></th></tr></thead>
+        <tbody id="notify-rows"></tbody>
+      </table>
+    </div>
   </div>
 
+  <div id="toast" role="status" aria-live="polite"></div>
+
 <script>
-  // Same idea as public/app.js: when this page is opened from klopjag.co.za (static hosting,
-  // no backend of its own), relative /api/... calls have nowhere to go. Point them at the
-  // Render API explicitly so this page works from either klopjag.co.za or the Render URL.
+  // The page may be opened from klopjag.co.za (static hosting) or from the Render URL itself,
+  // so API calls always go to the Render API explicitly.
   var API_BASE = 'https://klopjag-site.onrender.com';
   var KEY = null;
+  var AUTHED = false;        // true once a login succeeded (so a bad key at the login screen isn't reported as an expired session)
   var ALL = [];
+  var ALL_NOTIFY = [];
+  var TAB = 'pending';       // 'pending' | 'approved' | '' (all)
+  var EXPANDED = {};         // story ids whose text is expanded
+  var EDIT = null;           // { id, f:{...fields} }  - draft kept here so re-renders never lose typing
+  var CATS = ["'n Herinnering", "'n Fun fact", 'Wat dit vir my beteken', "'n Boodskap aan die band", 'Ek wil saam sing by die 25 jaar show'];
 
-  function fmtDate(iso){ try{ return new Date(iso).toLocaleString('af-ZA'); }catch(e){ return iso; } }
+  function $(id){ return document.getElementById(id); }
+  function el(tag, attrs, kids){
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function(k){
+      if(k === 'text') e.textContent = attrs[k];
+      else if(k === 'class') e.className = attrs[k];
+      else if(k.slice(0,2) === 'on') e[k] = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function(c){ if(c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function fmtDate(iso){
+    try{ return new Date(iso).toLocaleString('af-ZA', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }); }
+    catch(e){ return iso || ''; }
+  }
+  var toastTimer;
+  function toast(msg, isErr){
+    var t = $('toast'); t.textContent = msg; t.className = 'show' + (isErr ? ' err' : '');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.className = ''; }, isErr ? 4500 : 2200);
+  }
+  function api(path, opts){
+    opts = opts || {};
+    opts.headers = Object.assign({ 'X-Admin-Key': KEY }, opts.headers || {});
+    return fetch(API_BASE + path, opts).then(function(r){
+      if(r.status === 401){ if(AUTHED) logout('Sleutel is nie meer geldig nie.'); throw new Error('Nie gemagtig nie'); }
+      if(!r.ok) return r.json().catch(function(){ return {}; }).then(function(j){ throw new Error(j.error || ('Fout ' + r.status)); });
+      return r;
+    });
+  }
+  function post(path, body){
+    return api(path, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) }).then(function(r){ return r.json(); });
+  }
+  function status(s){ return (s.status || 'pending'); }
+
+
+  /* ---------- songs / venues pickers (shared by "Voeg storie by" and "Wysig") ---------- */
+  var SONG_GROUPS = [{"album": "13/02 (2002)", "songs": ["Weer en Weer", "Stof", "Relatiwiteit", "Dalk 'n Boerseun", "Karloos in Arcadia", "24 Uur", "Die Kind", "Die Randburg Tannie Blues", "Toe Dit Ek en Jy Was", "Koeeldoppies en Half Kaal Vrouens"]}, {"album": "15de Laan (2004)", "songs": ["Stiltes", "Toer", "Maak Gou", "Die Storie Van Piet Vermaak", "Exodus", "Wens Jy Wil", "Liedjie Vir Die Besemtannie", "N1 Roete", "Vergeet", "Anton Pieter Gouws", "Atlantis", "Ice Scream en Vla"]}, {"album": "Album Drie (2005)", "songs": ["Gee", "300ste Maal", "Vervang", "Skree", "Nie Langer", "Rol Van Die Dice", "Die Tekens", "Houtskool", "Beloftes", "As Dit Reen", "Val", "Te Veel", "Boks", "Deel Twee", "Liesl", "Balans", "Bel My"]}, {"album": "5 (2007)", "songs": ["Deel 2"]}, {"album": "Musiek Vir Die Agtergrond (2008)", "songs": ["Dans", "'n Groot Idee Vir 'n Klein Dorpie", "Die Dinge Wat Jy Doen", "Gebed Vir 'n Rebel", "Na Die Wereld", "Musiek Vir Die Agtergrond", "Vergeet en Vergewe", "Al Jou Songs", "Troos", "Miskien", "All Along the Watchtower", "Alles Kom Terug", "Rondom My", "Musiek Vir Die Agtergrond - Remix"]}, {"album": "09 (Live) (2009)", "songs": ["Als Wat Jy Het", "Somer", "Halleluja", "Huistoe"]}];
+  var KNOWN_VENUES = ["Aardklop, Potchefstroom","Atterbury Teater, Pretoria","Bloemfontein","Blue Moon","Centurion Teater","Die Square","Dorpstraat Teater","Innibos","KKNK, Oudtshoorn","Maloneys","Nelspruit","State Theatre, Pretoria","Steak 'n Ale","Stellenbosch","Sun City","Tuks"];
+  var BAND_NAMES = ["John-Henry Opperman","Marie-Louise Diedericks","Salmon de Jager","Sallas de Jager","Dawie de Jager","Werner Griesel","Morn\u00e9 Bam"];
+  var LIST_SEP = ' | ';
+  function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim(); }
+  function splitList(str){ return String(str||'').split(LIST_SEP).map(function(x){ return x.trim(); }).filter(Boolean); }
+  function songsOf(s){ return splitList(s.song).filter(function(x){ return x !== 'Algemeen / General'; }); }
+
+  // "one per line, or separated by commas / semicolons" - names with a comma in them ("KKNK, Oudtshoorn") are kept whole
+  function parseVenues(text){
+    var out = [], seen = {};
+    String(text||'').split(/\n|;/).forEach(function(line){
+      var kept = [], rest = line;
+      KNOWN_VENUES.filter(function(v){ return v.indexOf(',') > -1; }).forEach(function(v){
+        var re = new RegExp(v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), 'ig');
+        rest = rest.replace(re, function(m){ kept.push(m); return ','; });
+      });
+      rest.split(',').concat(kept).forEach(function(p){
+        p = p.replace(/\s+/g,' ').trim(); if(!p) return;
+        var k = p.toLowerCase(); if(seen[k]) return; seen[k] = 1; out.push(p);
+      });
+    });
+    return out.slice(0, 8);
+  }
+
+  // checkbox multi-select for songs, with a filter box and removable chips for what is picked
+  function songPicker(state, key){
+    var wrap = el('div', { class:'full' });
+    var pills = el('div', { class:'pill-row' });
+    var search = el('input', { type:'search', placeholder:'Soek \u2018n liedjie\u2026', 'aria-label':'Soek liedjie' });
+    var box = el('div', { class:'picker' });
+    function sync(){
+      pills.innerHTML = '';
+      state[key].forEach(function(t){
+        var x = el('button', { type:'button', 'aria-label':'Verwyder ' + t, text:'\u00d7' });
+        x.onclick = function(){ state[key] = state[key].filter(function(y){ return y !== t; }); sync(); drawList(); };
+        pills.appendChild(el('span', { class:'pill' }, [t, x]));
+      });
+      if(!state[key].length) pills.appendChild(el('span', { class:'muted', style:'text-transform:none;letter-spacing:0;', text:'Geen liedjie gekies nie (\u2018Algemeen\u2019)' }));
+    }
+    function drawList(){
+      var q = norm(search.value), any = false; box.innerHTML = '';
+      SONG_GROUPS.forEach(function(g){
+        var songs = g.songs.filter(function(t){ return !q || norm(t).indexOf(q) > -1; });
+        if(!songs.length) return; any = true;
+        box.appendChild(el('div', { class:'alb', text:g.album }));
+        var grid = el('div', { class:'songs' });
+        songs.forEach(function(t){
+          var cb = el('input', { type:'checkbox' }); cb.checked = state[key].indexOf(t) > -1;
+          cb.onchange = function(){ state[key] = cb.checked ? state[key].concat([t]) : state[key].filter(function(y){ return y !== t; }); sync(); };
+          grid.appendChild(el('label', { class:'opt' }, [cb, t]));
+        });
+        box.appendChild(grid);
+      });
+      if(!any) box.appendChild(el('div', { class:'none', text:'Geen liedjie gevind nie.' }));
+    }
+    search.oninput = drawList;
+    sync(); drawList();
+    wrap.appendChild(el('label', {}, ['Liedjies (merk almal wat genoem word)', pills, search]));
+    wrap.appendChild(box);
+    return wrap;
+  }
+  function venueBox(state, key){
+    var ta = el('textarea', { rows:'3', style:'min-height:70px;', placeholder:'Een per lyn, of skei met kommas\nbv.  Tuks\n       KKNK, Oudtshoorn' });
+    var prev = el('span', { class:'muted', style:'text-transform:none;letter-spacing:0;' });
+    ta.value = state[key].join('\n');
+    function upd(){ state[key] = parseVenues(ta.value); prev.textContent = state[key].length ? 'Sal gestoor word as: ' + state[key].join('  \u00b7  ') : 'Geen plek nie'; }
+    ta.oninput = upd; upd();
+    return el('label', { class:'full' }, ['Plekke (een of meer)', ta, prev]);
+  }
+  function whoNote(nameInput){
+    var n = el('span', { class:'who-note fan' });
+    function upd(){ var k = norm(nameInput.value); var hit = BAND_NAMES.filter(function(b){ return norm(b) === k; })[0];
+      if(!k){ n.className='who-note fan'; n.textContent='Gebruik die persoon se volle naam. Geen naam = Anoniem.'; }
+      else if(hit){ n.className='who-note band'; n.textContent='\u2713 Herken as bandlid \u2014 sal as \u201cBandlid\u201d wys.'; }
+      else { n.className='who-note fan'; n.textContent='Wys as \u2018n fan-storie.'; } }
+    nameInput.addEventListener('input', upd); upd();
+    return n;
+  }
+
+  /* ---------- "Voeg storie by" ---------- */
+  var ADD = { name:'', contact:'', category:CATS[0], when:'', songs:[], venues:[], text:'', approve:true };
+  function renderAdd(){
+    var f = ADD, form = $('add-form'); form.innerHTML = '';
+    var name = el('input', { type:'text', maxlength:'80', placeholder:'Volle naam' }); name.value = f.name; name.oninput = function(){ f.name = name.value; };
+    var contact = el('input', { type:'text', maxlength:'200', placeholder:'bv. Facebook-skakel of nota' }); contact.value = f.contact; contact.oninput = function(){ f.contact = contact.value; };
+    var when = el('input', { type:'text', maxlength:'120', placeholder:'bv. 2006' }); when.value = f.when; when.oninput = function(){ f.when = when.value; };
+    var sel = el('select', {}, CATS.map(function(c){ return el('option', { value:c, text:c }); })); sel.value = f.category; sel.onchange = function(){ f.category = sel.value; };
+    var ta = el('textarea', { rows:'8', maxlength:'2000', lang:'af', spellcheck:'true', placeholder:'Plak die storie hier\u2026' }); ta.value = f.text;
+    var counter = el('span', { class:'counter', text: f.text.length + ' / 2000' });
+    ta.oninput = function(){ f.text = ta.value; counter.textContent = ta.value.length + ' / 2000'; };
+    var ok = el('input', { type:'checkbox' }); ok.checked = f.approve; ok.onchange = function(){ f.approve = ok.checked; };
+    var btn = el('button', { type:'button', text:'Voeg by' });
+    btn.onclick = function(){
+      if(!f.text.trim()){ toast('Plak eers die storie.', true); return; }
+      btn.disabled = true;
+      post('/api/admin/stories', { name:f.name, contact:f.contact, category:f.category, when:f.when, songs:f.songs, venues:f.venues, text:f.text, approve:f.approve })
+        .then(function(res){
+          ALL.push(res.story); toast(f.approve ? 'Bygevoeg en goedgekeur \u2014 nou sigbaar.' : 'Bygevoeg (wag vir goedkeuring).');
+          ADD = { name:'', contact:'', category:f.category, when:'', songs:[], venues:[], text:'', approve:f.approve };
+          TAB = f.approve ? 'approved' : 'pending'; renderAdd(); render();
+          $('add-card').open = true;
+        })
+        .catch(function(e){ toast(e.message, true); })
+        .then(function(){ btn.disabled = false; });
+    };
+    form.appendChild(el('label', {}, ['Naam', name, whoNote(name)]));
+    form.appendChild(el('label', {}, ['Kontak / nota (net vir die band)', contact]));
+    form.appendChild(el('label', {}, ['Tipe', sel]));
+    form.appendChild(el('label', {}, ['Wanneer', when]));
+    form.appendChild(songPicker(f, 'songs'));
+    form.appendChild(venueBox(f, 'venues'));
+    form.appendChild(el('label', { class:'full' }, ['Storie', ta, counter]));
+    form.appendChild(el('label', { class:'full checkrow' }, [ok, 'Keur dadelik goed (wys dadelik op die webwerf en in die netwerk)']));
+    form.appendChild(el('div', { class:'full' }, [btn]));
+  }
+
+  /* ---------- toolbar ---------- */
+  function renderTabs(){
+    var p = ALL.filter(function(s){ return status(s) === 'pending'; }).length;
+    var a = ALL.length - p;
+    var defs = [['pending','Wag vir goedkeuring',p],['approved','Goedgekeur',a],['','Alles',ALL.length]];
+    var box = $('tabs'); box.innerHTML = '';
+    defs.forEach(function(d){
+      var b = el('button', { class:'tab', 'aria-pressed': String(TAB === d[0]), type:'button' }, [d[1], el('span',{class:'n',text:d[2]})]);
+      b.onclick = function(){ TAB = d[0]; render(); };
+      box.appendChild(b);
+    });
+  }
+  function renderCats(){
+    var sel = $('filter-cat'), cur = sel.value;
+    var cats = Array.from(new Set(CATS.concat(ALL.map(function(s){ return s.category; }).filter(Boolean))));
+    sel.innerHTML = '';
+    sel.appendChild(el('option', { value:'', text:'Alle tipes' }));
+    cats.forEach(function(c){ sel.appendChild(el('option', { value:c, text:c })); });
+    sel.value = cur;
+  }
+
+  /* ---------- list ---------- */
+  function visible(){
+    var q = $('search').value.trim().toLowerCase(), cat = $('filter-cat').value, dir = $('sort').value === 'old' ? 1 : -1;
+    return ALL.filter(function(s){
+      if(TAB && status(s) !== TAB) return false;
+      if(cat && s.category !== cat) return false;
+      if(q){
+        var hay = [s.name,s.text,s.song,s.venue,s.when,s.contact,s.category].join(' ').toLowerCase();
+        if(hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    }).sort(function(a,b){ return dir * (new Date(a.createdAt) - new Date(b.createdAt)); });
+  }
 
   function render(){
-    var cat = document.getElementById('filter-cat').value;
-    var statusFilter = document.getElementById('filter-status').value;
-    var rows = document.getElementById('rows');
-    rows.innerHTML = '';
-    var filtered = ALL.filter(function(s){
-      return (!cat || s.category === cat) && (!statusFilter || (s.status || 'pending') === statusFilter);
-    });
-    // Pending submissions float to the top so the band sees the queue first.
-    filtered.sort(function(a, b){
-      var pa = (a.status || 'pending') === 'pending' ? 0 : 1;
-      var pb = (b.status || 'pending') === 'pending' ? 0 : 1;
-      return pa - pb;
-    });
-    var pendingCount = ALL.filter(function(s){ return (s.status || 'pending') === 'pending'; }).length;
-    document.getElementById('count').textContent = filtered.length + ' inskrywing(s) · ' + pendingCount + ' wag vir goedkeuring';
-    filtered.forEach(function(s){
-      var isPending = (s.status || 'pending') === 'pending';
-      var tr = document.createElement('tr');
-      tr.className = isPending ? 'pending' : '';
-      function td(txt){ var d = document.createElement('td'); d.textContent = txt; return d; }
-      tr.appendChild(td(fmtDate(s.createdAt)));
-      var statusTd = document.createElement('td');
-      var badge = document.createElement('span');
-      badge.className = 'badge ' + (isPending ? 'pending' : 'approved');
-      badge.textContent = isPending ? 'Wag' : 'OK';
-      statusTd.appendChild(badge);
-      tr.appendChild(statusTd);
-      tr.appendChild(td(s.name));
-      tr.appendChild(td(s.contact || ''));
-      tr.appendChild(td(s.song));
-      tr.appendChild(td(s.category));
-      tr.appendChild(td(s.venue || ''));
-      tr.appendChild(td(s.when || ''));
-      tr.appendChild(td(s.text));
-      var linkTd = document.createElement('td');
-      if(s.link){
-        var a = document.createElement('a');
-        a.href = s.link; a.target = '_blank'; a.rel = 'noopener'; a.className = 'story-link'; a.textContent = 'Oop →';
-        linkTd.appendChild(a);
-      }
-      tr.appendChild(linkTd);
-      var actions = document.createElement('td');
-      actions.className = 'actions-cell';
-      if(isPending){
-        var ok = document.createElement('button');
-        ok.className = 'ok-btn'; ok.textContent = 'OK';
-        ok.onclick = function(){
-          fetch(API_BASE + '/api/admin/stories/' + s.id + '/status', {
-            method:'POST', headers:{ 'Content-Type':'application/json', 'X-Admin-Key': KEY },
-            body: JSON.stringify({ status:'approved' })
-          }).then(function(){ s.status = 'approved'; render(); });
-        };
-        actions.appendChild(ok);
-      } else {
-        var undo = document.createElement('button');
-        undo.className = 'undo-btn'; undo.textContent = 'Herroep';
-        undo.onclick = function(){
-          fetch(API_BASE + '/api/admin/stories/' + s.id + '/status', {
-            method:'POST', headers:{ 'Content-Type':'application/json', 'X-Admin-Key': KEY },
-            body: JSON.stringify({ status:'pending' })
-          }).then(function(){ s.status = 'pending'; render(); });
-        };
-        actions.appendChild(undo);
-      }
-      var del = document.createElement('button');
-      del.className = 'del'; del.textContent = 'Verwyder';
-      del.onclick = function(){
-        if(!confirm('Verwyder hierdie inskrywing permanent?')) return;
-        fetch(API_BASE + '/api/admin/stories/' + s.id, { method:'DELETE', headers:{ 'X-Admin-Key': KEY } })
-          .then(function(){ ALL = ALL.filter(function(x){ return x.id !== s.id; }); render(); });
-      };
-      actions.appendChild(del);
-      tr.appendChild(actions);
-      rows.appendChild(tr);
-    });
-    var cats = Array.from(new Set(ALL.map(function(s){ return s.category; })));
-    var sel = document.getElementById('filter-cat');
-    var current = sel.value;
-    sel.innerHTML = '<option value="">Alle tipes</option>' + cats.map(function(c){ return '<option value="'+c.replace(/"/g,'&quot;')+'">'+c+'</option>'; }).join('');
-    sel.value = current;
+    renderTabs(); renderCats();
+    var list = visible(), box = $('list');
+    $('count').textContent = list.length + ' inskrywing(s) wys';
+    box.innerHTML = '';
+    if(!list.length){ box.appendChild(el('div', { class:'empty', text: TAB === 'pending' && !$('search').value ? 'Niks wag vir goedkeuring nie. 🎉' : 'Geen inskrywings gevind nie.' })); return; }
+    list.forEach(function(s){ box.appendChild(EDIT && EDIT.id === s.id ? editCard(s) : viewCard(s)); });
   }
 
-  var ALL_NOTIFY = [];
+  function viewCard(s){
+    var pend = status(s) === 'pending';
+    var card = el('article', { class:'story ' + (pend ? 'pending' : 'approved') });
+    var name = el('span', { class:'who', text: s.name || 'Anoniem' });
+    var badges = el('span', {}, [el('span', { class:'badge ' + (pend ? 'pending' : 'approved'), text: pend ? 'Wag' : 'Goedgekeur' })]);
+    if(s.editedAt) badges.appendChild(el('span', { class:'badge edited', title:'Gewysig ' + fmtDate(s.editedAt), text:'Gewysig' }));
+    card.appendChild(el('div', { class:'head' }, [el('div', {}, [name, badges]), el('span', { class:'when-sent', text: fmtDate(s.createdAt) })]));
 
+    var meta = el('div', { class:'meta' });
+    if(s.category) meta.appendChild(el('span', { class:'chip', text:s.category }));
+    var bits = [songsOf(s).length ? '♪ ' + songsOf(s).join(', ') : '', splitList(s.venue).join(' / '), s.when].filter(Boolean);
+    if(bits.length) meta.appendChild(el('span', { text: bits.join(' · ') }));
+    card.appendChild(meta);
+
+    var long = (s.text || '').length > 420;
+    var open = !!EXPANDED[s.id];
+    card.appendChild(el('p', { class:'text' + (long && !open ? ' clamp' : ''), text: s.text }));
+    if(long){
+      var more = el('button', { class:'more', type:'button', text: open ? 'Wys minder' : 'Lees alles' });
+      more.onclick = function(){ EXPANDED[s.id] = !open; render(); };
+      card.appendChild(more);
+    }
+
+    var contact = el('div', { class:'contact' });
+    if(s.contact){
+      if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.contact)) contact.appendChild(el('a', { href:'mailto:' + s.contact, text:s.contact }));
+      else contact.appendChild(document.createTextNode(s.contact));
+    } else contact.appendChild(document.createTextNode('Geen kontakbesonderhede'));
+    if(s.link){ contact.appendChild(document.createTextNode(' · ')); contact.appendChild(el('a', { href:s.link, target:'_blank', rel:'noopener', text:'Skakel ↗' })); }
+
+    var actions = el('div', { class:'actions' });
+    var main = el('button', { type:'button', class: pend ? '' : 'ghost', text: pend ? 'Goedkeur' : 'Herroep' });
+    main.onclick = function(){ setStatus(s, pend ? 'approved' : 'pending', main); };
+    var edit = el('button', { type:'button', class:'ghost', text:'Wysig' });
+    edit.onclick = function(){ startEdit(s); };
+    var del = el('button', { type:'button', class:'danger', text:'Verwyder' });
+    var armedTimer;
+    del.onclick = function(){
+      if(!del.classList.contains('armed')){
+        del.classList.add('armed'); del.textContent = 'Klik weer om te verwyder';
+        armedTimer = setTimeout(function(){ del.classList.remove('armed'); del.textContent = 'Verwyder'; }, 4000);
+        return;
+      }
+      clearTimeout(armedTimer); del.disabled = true;
+      api('/api/admin/stories/' + s.id, { method:'DELETE' })
+        .then(function(){ ALL = ALL.filter(function(x){ return x.id !== s.id; }); toast('Verwyder.'); render(); })
+        .catch(function(e){ del.disabled = false; toast(e.message, true); });
+    };
+    [main, edit, del].forEach(function(b){ b.classList.add('small'); actions.appendChild(b); });
+    card.appendChild(el('div', { class:'foot' }, [contact, actions]));
+    return card;
+  }
+
+  function setStatus(s, st, btn){
+    btn.disabled = true;
+    post('/api/admin/stories/' + s.id + '/status', { status: st })
+      .then(function(){ s.status = st; toast(st === 'approved' ? 'Goedgekeur — nou sigbaar op die site.' : 'Terug na "wag".'); render(); })
+      .catch(function(e){ btn.disabled = false; toast(e.message, true); });
+  }
+
+  /* ---------- editing ---------- */
+  function startEdit(s){
+    EDIT = { id:s.id, f:{ name:s.name||'', contact:s.contact||'', songs:songsOf(s), category:s.category||CATS[0], venues:splitList(s.venue), when:s.when||'', link:s.link||'', text:s.text||'' } };
+    render();
+    var ta = document.querySelector('.story.editing textarea'); if(ta){ ta.focus(); ta.setSelectionRange(0,0); }
+  }
+  function editCard(s){
+    var f = EDIT.f, pend = status(s) === 'pending';
+    var card = el('article', { class:'story editing ' + (pend ? 'pending' : 'approved') });
+    card.appendChild(el('div', { class:'head' }, [el('span', { class:'who', text:'Wysig storie' }), el('span', { class:'when-sent', text:'Ingestuur ' + fmtDate(s.createdAt) })]));
+
+    function field(key, label, opts){
+      opts = opts || {};
+      var input = el('input', { type:'text', value:f[key], maxlength: opts.max || 200 });
+      input.value = f[key];
+      input.oninput = function(){ f[key] = input.value; };
+      return el('label', { class: opts.full ? 'full' : '' }, [label, input]);
+    }
+    var cats = Array.from(new Set(CATS.concat(ALL.map(function(x){ return x.category; }).filter(Boolean))));
+    var sel = el('select', {}, cats.map(function(c){ return el('option', { value:c, text:c }); }));
+    sel.value = f.category; sel.onchange = function(){ f.category = sel.value; };
+
+    var ta = el('textarea', { rows:'9', maxlength:'2000', lang:'af', spellcheck:'true' });
+    ta.value = f.text;
+    var counter = el('span', { class:'counter', text: f.text.length + ' / 2000' });
+    function autosize(){ ta.style.height = 'auto'; ta.style.height = Math.max(160, ta.scrollHeight + 4) + 'px'; }
+    ta.oninput = function(){ f.text = ta.value; counter.textContent = ta.value.length + ' / 2000'; autosize(); };
+    setTimeout(autosize, 0);
+
+    var form = el('div', { class:'form' }, [
+      field('name','Naam',{max:80}), field('contact','Kontak (net vir die band)'),
+      el('label', {}, ['Tipe', sel]), field('when','Wanneer'),
+      songPicker(f, 'songs'), venueBox(f, 'venues'),
+      field('link','Skakel',{full:true,max:300}),
+      el('label', { class:'full' }, ['Storie', ta, counter])
+    ]);
+    card.appendChild(form);
+
+    if(s.originalText){
+      card.appendChild(el('details', { class:'orig' }, [el('summary', { text:'Wys wat die fan oorspronklik geskryf het' }), el('p', { text:s.originalText })]));
+    }
+    card.appendChild(el('p', { class:'hint', text:'Wenk: Cmd/Ctrl + Enter stoor, Esc kanselleer. Die oorspronklike teks word bewaar.' }));
+
+    var save = el('button', { type:'button', class:'small', text:'Stoor' });
+    var saveOk = pend ? el('button', { type:'button', class:'small', text:'Stoor & goedkeur' }) : null;
+    var cancel = el('button', { type:'button', class:'ghost small', text:'Kanselleer' });
+    function doSave(approve){
+      if(!f.text.trim()){ toast('Die storie kan nie leeg wees nie.', true); return; }
+      [save, saveOk, cancel].forEach(function(b){ if(b) b.disabled = true; });
+      post('/api/admin/stories/' + s.id + '/edit', f)
+        .then(function(res){
+          Object.assign(s, res.story);
+          if(approve) return post('/api/admin/stories/' + s.id + '/status', { status:'approved' }).then(function(){ s.status = 'approved'; });
+        })
+        .then(function(){ EDIT = null; toast(approve ? 'Gestoor en goedgekeur.' : 'Gestoor.'); render(); })
+        .catch(function(e){ [save, saveOk, cancel].forEach(function(b){ if(b) b.disabled = false; }); toast(e.message, true); });
+    }
+    save.onclick = function(){ doSave(false); };
+    if(saveOk) saveOk.onclick = function(){ doSave(true); };
+    cancel.onclick = function(){ EDIT = null; render(); };
+    card.addEventListener('keydown', function(e){
+      if(e.key === 'Escape'){ EDIT = null; render(); }
+      if(e.key === 'Enter' && (e.metaKey || e.ctrlKey)){ e.preventDefault(); doSave(false); }
+    });
+    card.appendChild(el('div', { class:'foot', style:'justify-content:flex-end' }, [el('div', { class:'actions' }, [cancel, save, saveOk])]));
+    return card;
+  }
+
+  /* ---------- notify signups ---------- */
   function renderNotify(){
-    var tbody = document.getElementById('notify-rows');
-    tbody.innerHTML = '';
+    var tbody = $('notify-rows'); tbody.innerHTML = '';
     ALL_NOTIFY.forEach(function(n){
-      var tr = document.createElement('tr');
-      function td(txt){ var d = document.createElement('td'); d.textContent = txt; return d; }
-      tr.appendChild(td(fmtDate(n.createdAt)));
-      tr.appendChild(td(n.name));
-      tr.appendChild(td(n.email));
-      var actions = document.createElement('td');
-      var del = document.createElement('button');
-      del.className = 'del'; del.textContent = 'Verwyder';
+      var del = el('button', { class:'danger small', type:'button', text:'Verwyder' });
       del.onclick = function(){
         if(!confirm('Verwyder hierdie inskrywing permanent?')) return;
-        fetch(API_BASE + '/api/admin/notify-signups/' + n.id, { method:'DELETE', headers:{ 'X-Admin-Key': KEY } })
-          .then(function(){ ALL_NOTIFY = ALL_NOTIFY.filter(function(x){ return x.id !== n.id; }); renderNotify(); });
+        api('/api/admin/notify-signups/' + n.id, { method:'DELETE' })
+          .then(function(){ ALL_NOTIFY = ALL_NOTIFY.filter(function(x){ return x.id !== n.id; }); renderNotify(); updateNotifyCount(); })
+          .catch(function(e){ toast(e.message, true); });
       };
-      actions.appendChild(del);
-      tr.appendChild(actions);
-      tbody.appendChild(tr);
+      tbody.appendChild(el('tr', {}, [el('td',{text:fmtDate(n.createdAt)}), el('td',{text:n.name}), el('td',{text:n.email}), el('td',{},[del])]));
     });
   }
-
-  function loadNotifySignups(){
-    fetch(API_BASE + '/api/admin/notify-signups', { headers: { 'X-Admin-Key': KEY } })
-      .then(function(r){ return r.json(); })
-      .then(function(data){
-        ALL_NOTIFY = data;
-        document.getElementById('notify-card').style.display = 'block';
-        document.getElementById('notify-count').textContent = data.length + ' mense wil weet wanneer kaartjies beskikbaar is';
-        renderNotify();
-      })
-      .catch(function(){ /* stories loaded fine even if this fails - not worth blocking on */ });
+  function updateNotifyCount(){ $('notify-count').textContent = ALL_NOTIFY.length + ' mense wil weet wanneer kaartjies beskikbaar is'; }
+  function loadNotify(){
+    api('/api/admin/notify-signups').then(function(r){ return r.json(); }).then(function(d){
+      ALL_NOTIFY = d; $('notify-card').style.display = 'block'; updateNotifyCount(); renderNotify();
+    }).catch(function(){ /* the stories are what matter; don't block on this */ });
   }
 
-  function login(){
-    KEY = document.getElementById('key').value.trim();
-    var status = document.getElementById('status');
-    status.textContent = 'Laai...';
-    fetch(API_BASE + '/api/admin/stories', { headers: { 'X-Admin-Key': KEY } })
-      .then(function(r){ if(!r.ok) throw new Error('bad'); return r.json(); })
-      .then(function(data){
-        ALL = data;
-        status.textContent = '';
-        document.getElementById('data-card').style.display = 'block';
-        render();
-        loadNotifySignups();
-      })
-      .catch(function(){ status.textContent = 'Verkeerde sleutel, of die bediener is nie bereikbaar nie.'; status.style.color = '#e2632a'; });
+  /* ---------- login / session ---------- */
+  function logout(msg){
+    try{ sessionStorage.removeItem('kj_admin_key'); }catch(e){}
+    KEY = null; AUTHED = false; $('data').style.display = 'none'; $('notify-card').style.display = 'none'; $('login-card').style.display = 'block';
+    var s = $('status'); s.textContent = msg || ''; s.style.color = 'var(--red)';
   }
+  function login(key, silent){
+    KEY = key;
+    var s = $('status'); s.style.color = ''; s.textContent = 'Laai...';
+    $('login-btn').disabled = true;
+    api('/api/admin/stories').then(function(r){ return r.json(); }).then(function(data){
+      ALL = data; s.textContent = ''; AUTHED = true;
+      try{ sessionStorage.setItem('kj_admin_key', key); }catch(e){}
+      $('login-card').style.display = 'none'; $('data').style.display = 'block';
+      TAB = ALL.some(function(x){ return status(x) === 'pending'; }) ? 'pending' : 'approved';
+      renderAdd(); render(); loadNotify();
+    }).catch(function(){
+      if(KEY){ s.style.color = 'var(--red)'; s.textContent = silent ? '' : 'Verkeerde sleutel, of die bediener is nie bereikbaar nie (die eerste laai kan ~30 sekondes neem).'; }
+    }).then(function(){ $('login-btn').disabled = false; });
+  }
+  $('login-form').addEventListener('submit', function(e){ e.preventDefault(); var k = $('key').value.trim(); if(k) login(k); });
+  var saved = null; try{ saved = sessionStorage.getItem('kj_admin_key'); }catch(e){}
+  if(saved) login(saved, true);
 
-  document.getElementById('login-btn').addEventListener('click', login);
-  document.getElementById('key').addEventListener('keydown', function(e){ if(e.key==='Enter') login(); });
-  document.getElementById('filter-cat').addEventListener('change', render);
-  document.getElementById('filter-status').addEventListener('change', render);
+  $('filter-cat').addEventListener('change', render);
+  $('sort').addEventListener('change', render);
+  $('search').addEventListener('input', render);
 
-  document.getElementById('export-btn').addEventListener('click', function(){
-    fetch(API_BASE + '/api/admin/export.csv', { headers: { 'X-Admin-Key': KEY } })
-      .then(function(r){ return r.blob(); })
-      .then(function(blob){
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url; a.download = 'klopjag-stories.csv';
-        document.body.appendChild(a); a.click(); a.remove();
-        URL.revokeObjectURL(url);
-      });
-  });
-
-  document.getElementById('notify-export-btn').addEventListener('click', function(){
-    fetch(API_BASE + '/api/admin/notify-signups/export.csv', { headers: { 'X-Admin-Key': KEY } })
-      .then(function(r){ return r.blob(); })
-      .then(function(blob){
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url; a.download = 'klopjag-kaartjie-belangstelling.csv';
-        document.body.appendChild(a); a.click(); a.remove();
-        URL.revokeObjectURL(url);
-      });
-  });
+  function download(path, filename){
+    api(path).then(function(r){ return r.blob(); }).then(function(blob){
+      var url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    }).catch(function(e){ toast(e.message, true); });
+  }
+  $('export-btn').addEventListener('click', function(){ download('/api/admin/export.csv', 'klopjag-stories.csv'); });
+  $('notify-export-btn').addEventListener('click', function(){ download('/api/admin/notify-signups/export.csv', 'klopjag-kaartjie-belangstelling.csv'); });
 </script>
 </body>
 </html>
