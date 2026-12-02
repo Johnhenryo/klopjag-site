@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Klopjag &mdash; Argief (Band)</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="images/logo.png">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <style>
   :root{
     --bg:#15130f; --card:#201c16; --card2:#2a251d; --line:rgba(242,234,217,.14); --line2:rgba(242,234,217,.26);
@@ -115,7 +117,7 @@
 </head>
 <body>
   <h1><img src="images/logo.png" alt=""> Storie-argief (net vir die band)</h1>
-  <p class="muted">Stories (en aansoeke om saam te sing) wat fans via klopjag.co.za instuur, kom hier in as &ldquo;wag&rdquo;. Lees dit, regstel gerus tikfoute met <b>Wysig</b>, en klik <b>Goedkeur</b> om dit op die publieke site te wys &mdash; niks gaan outomaties publiek nie. Hierdie bladsy is nie op die publieke site gelink nie; hou die sleutel net binne die band.</p>
+  <p class="muted">Stories wat fans via klopjag.co.za instuur, kom hier in as &ldquo;wag&rdquo;. Lees dit, regstel gerus tikfoute met <b>Wysig</b>, en klik <b>Goedkeur</b> om dit op die publieke site te wys &mdash; niks gaan outomaties publiek nie. Hierdie bladsy is nie op die publieke site gelink nie; hou die sleutel net binne die band.</p>
 
   <div class="card" id="login-card">
     <form class="row" id="login-form">
@@ -177,7 +179,7 @@
   var TAB = 'pending';       // 'pending' | 'approved' | '' (all)
   var EXPANDED = {};         // story ids whose text is expanded
   var EDIT = null;           // { id, f:{...fields} }  - draft kept here so re-renders never lose typing
-  var CATS = ["'n Herinnering", "'n Fun fact", 'Wat dit vir my beteken', "'n Boodskap aan die band", 'Ek wil saam sing by die 25 jaar show'];
+  var CATS = ["'n Herinnering", "'n Fun fact", 'Wat dit vir my beteken', "'n Boodskap aan die band"];
 
   function $(id){ return document.getElementById(id); }
   function el(tag, attrs, kids){
